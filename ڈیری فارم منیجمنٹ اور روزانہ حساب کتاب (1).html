@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ڈیری فارم منیجمنٹ اور روزانہ حساب کتاب</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Nastaliq+Urdu:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Base Urdu & mobile-friendly typography */
+        body {
+            font-family: 'Noto Nastaliq Urdu', 'Inter', sans-serif;
+            line-height: 1.85;
+            background-color: #f3f6f4;
+            color: #0f172a;
+        }
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+        .elevated-card {
+            box-shadow: 0 6px 24px -6px rgba(15, 23, 42, 0.09);
+        }
+        @keyframes toastSlide {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .toast-anim {
+            animation: toastSlide 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-16">
+
+    <!-- Toast notification banner (no alert()) -->
+    <div id="toastBanner" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md">
+        <div id="toastInner" class="toast-anim bg-emerald-950 text-white border border-emerald-400 px-4 py-3 rounded-2xl shadow-2xl flex items-center justify-center gap-2 text-xs sm:text-sm font-bold text-center">
+            <span id="toastIcon">✅</span>
+            <span id="toastMessage">محفوظ ہو گیا</span>
+        </div>
+    </div>
+
+    <!-- Custom confirmation modal (no confirm()) -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center gap-2 text-amber-700 font-extrabold text-base">
+                <span>⚠️</span>
+                <span>تصدیق کریں</span>
+            </div>
+            <p id="confirmModalText" class="text-sm text-slate-700 leading-relaxed"></p>
+            <div class="flex items-center justify-end gap-2.5 pt-1">
+                <button type="button" id="confirmCancelBtn" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-bold cursor-pointer">
+                    منسوخ
+                </button>
+                <button type="button" id="confirmOkBtn" class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-bold cursor-pointer">
+                    ہاں، حذف کریں
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Navigation Header -->
+    <header class="bg-emerald-900 text-white border-b-4 border-amber-400 sticky top-0 z-30 shadow-md">
+        <div class="max-w-5xl mx-auto px-3 sm:px-5 py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-2xl bg-amber-400 text-emerald-950 flex items-center justify-center text-xl font-extrabold shrink-0">
+                    🐄
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-sm sm:text-lg font-extrabold truncate">ڈیری فارم منیجمنٹ اور روزانہ حساب</h1>
+                    <p class="text-[11px] text-emerald-200 truncate">جانور، دودھ، چارہ و ونڈا (فی من ریٹ)، ملازم تنخواہ اور بچت</p>
+                </div>
+            </div>
+            <button type="button" id="topEditSetupBtn" class="hidden bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold px-3 py-2 rounded-xl text-xs sm:text-sm transition shrink-0 cursor-pointer">
+                ✏️ جانور / ریٹ / ملازم تبدیل کریں
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-3 sm:px-5 pt-5 space-y-6">
+
+        <!-- =================================================================== -->
+        <!-- SCREEN 1: ONE-TIME MASTER SETUP                                     -->
+        <!-- =================================================================== -->
+        <section id="setupSection" class="bg-white rounded-3xl elevated-card border-2 border-emerald-200 overflow-hidden">
+            <div class="bg-emerald-50 px-4 sm:px-6 py-4 border-b border-emerald-200">
+                <h2 class="text-base sm:text-lg font-extrabold text-emerald-950">1. جانوروں کی تعداد، ریٹ، مکسچر اور ملازم کی تنخواہ فیڈ کریں</h2>
+                <p class="text-xs text-slate-600 mt-0.5">یہ تفصیل صرف ایک بار محفوظ کریں — روزانہ لکھنے کی ضرورت نہیں، جب چاہیں تبدیل کر سکتے ہیں</p>
+            </div>
+
+            <form id="setupForm" class="p-4 sm:p-6 space-y-5" novalidate>
+                <!-- Animals: Buffaloes & Cows + Calves -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Buffaloes -->
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                            <span class="font-extrabold text-slate-900 text-sm sm:text-base">🐃 بھینسیں</span>
+                            <span class="text-xs font-extrabold bg-emerald-100 text-emerald-900 px-2.5 py-0.5 rounded-lg">
+                                کل بھینسیں: <span id="setupBufTotal">0</span>
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="setupMilkingBuf" class="block text-xs font-bold text-slate-700 mb-1">دودھ دینے والی بھینسیں</label>
+                                <input type="number" id="setupMilkingBuf" inputmode="numeric" min="0" step="1" placeholder="0"
+                                    class="setup-animal-input w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-emerald-600 focus:outline-hidden font-bold text-base">
+                            </div>
+                            <div>
+                                <label for="setupCalvesBuf" class="block text-xs font-bold text-slate-700 mb-1">کٹے / کٹیاں</label>
+                                <input type="number" id="setupCalvesBuf" inputmode="numeric" min="0" step="1" placeholder="0"
+                                    class="setup-animal-input w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-emerald-600 focus:outline-hidden font-bold text-base">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cows -->
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                            <span class="font-extrabold text-slate-900 text-sm sm:text-base">🐄 گائے</span>
+                            <span class="text-xs font-extrabold bg-amber-100 text-amber-950 px-2.5 py-0.5 rounded-lg">
+                                کل گائے: <span id="setupCowTotal">0</span>
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="setupMilkingCow" class="block text-xs font-bold text-slate-700 mb-1">دودھ دینے والی گائے</label>
+                                <input type="number" id="setupMilkingCow" inputmode="numeric" min="0" step="1" placeholder="0"
+                                    class="setup-animal-input w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-emerald-600 focus:outline-hidden font-bold text-base">
+                            </div>
+                            <div>
+                                <label for="setupCalvesCow" class="block text-xs font-bold text-slate-700 mb-1">بچھڑے / بچھڑیاں</label>
+                                <input type="number" id="setupCalvesCow" inputmode="numeric" min="0" step="1" placeholder="0"
+                                    class="setup-animal-input w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-emerald-600 focus:outline-hidden font-bold text-base">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Total Animals Summary Strip -->
+                <div class="bg-emerald-950 text-white rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold">
+                    <span>کل جانور: <strong id="setupGrandTotal" class="text-amber-300 text-base">0</strong></span>
+                    <span>دودھ دینے والے: <strong id="setupMilkingTotal" class="text-emerald-300">0</strong></span>
+                    <span>بچھڑے / کٹے: <strong id="setupCalvesTotal" class="text-sky-300">0</strong></span>
+                </div>
+
+                <!-- Milk Rates (Set Once) -->
+                <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-4 space-y-3">
+                    <h3 class="font-extrabold text-blue-950 text-sm sm:text-base">🥛 دودھ کے مستقل ریٹ (فی لیٹر روپے)</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="setupBufMilkRate" class="block text-xs font-bold text-slate-700 mb-1">بھینس کا دودھ ریٹ (فی لیٹر)</label>
+                            <input type="number" id="setupBufMilkRate" inputmode="decimal" min="0" step="any" placeholder="مثلاً 220"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-blue-300 bg-white focus:border-blue-600 focus:outline-hidden font-bold text-base">
+                        </div>
+                        <div>
+                            <label for="setupCowMilkRate" class="block text-xs font-bold text-slate-700 mb-1">گائے کا دودھ ریٹ (فی لیٹر)</label>
+                            <input type="number" id="setupCowMilkRate" inputmode="decimal" min="0" step="any" placeholder="مثلاً 180"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-blue-300 bg-white focus:border-blue-600 focus:outline-hidden font-bold text-base">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fodder & Concentrate Per-Maund (40 KG) Rates -->
+                <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="font-extrabold text-amber-950 text-sm sm:text-base">🌾 چارے، ونڈا، کھل اور چاول کے ریٹ فی من (1 من = 40 کلو)</h3>
+                        <span class="text-[11px] bg-amber-200/80 text-amber-950 px-2.5 py-0.5 rounded-lg font-bold">قیمت فی من (40 کلو)</span>
+                    </div>
+
+                    <!-- Bhusa & Green Fodder / Silage -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="setupBhusaRate" class="block text-xs font-bold text-slate-700 mb-1">بھوسا / سوکھا گھاس ریٹ فی من (40 کلو)</label>
+                            <input type="number" id="setupBhusaRate" inputmode="decimal" min="0" step="any" placeholder="مثلاً 650"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-amber-300 bg-white focus:border-amber-600 focus:outline-hidden font-bold text-base">
+                        </div>
+                        <div>
+                            <label for="setupGrassRate" class="block text-xs font-bold text-slate-700 mb-1">سبز گھاس / سائلیج ریٹ فی من (40 کلو)</label>
+                            <input type="number" id="setupGrassRate" inputmode="decimal" min="0" step="any" placeholder="مثلاً 380"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-amber-300 bg-white focus:border-amber-600 focus:outline-hidden font-bold text-base">
+                        </div>
+                    </div>
+
+                    <!-- Separate Per-Maund Rates for Wanda, Khall & Rice -->
+                    <div class="pt-1">
+                        <div class="text-xs font-extrabold text-orange-950 mb-2">ونڈا، کھل اور چاول کے علیحدہ علیحدہ فی من (40 کلو) ریٹ:</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label for="setupWandaRate" class="block text-xs font-bold text-slate-700 mb-1">ونڈا ریٹ فی من (40 کلو)</label>
+                                <input type="number" id="setupWandaRate" inputmode="decimal" min="0" step="any" placeholder="مثلاً 3200"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-orange-300 bg-white focus:border-orange-600 focus:outline-hidden font-bold text-base">
+                            </div>
+                            <div>
+                                <label for="setupKhallRate" class="block text-xs font-bold text-slate-700 mb-1">کھل ریٹ فی من (40 کلو)</label>
+                                <input type="number" id="setupKhallRate" inputmode="decimal" min="0" step="any" placeholder="مثلاً 4400"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-orange-300 bg-white focus:border-orange-600 focus:outline-hidden font-bold text-base">
+                            </div>
+                            <div>
+                                <label for="setupRiceRate" class="block text-xs font-bold text-slate-700 mb-1">چاول ریٹ فی من (40 کلو)</label>
+                                <input type="number" id="setupRiceRate" inputmode="decimal" min="0" step="any" placeholder="مثلاً 2800"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-orange-300 bg-white focus:border-orange-600 focus:outline-hidden font-bold text-base">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- One-Time Mixture / Mabra Recipe (e.g. Standard 20 KG Mix) -->
+                <div class="bg-orange-50/80 border border-orange-200 rounded-2xl p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="font-extrabold text-orange-950 text-sm sm:text-base">🥣 مکسچر / مبرے کی ترکیب (ایک بار سیٹ کریں)</h3>
+                            <p class="text-[11px] text-slate-600">مثال کے طور پر 20 کلو کے مکسچر/مبرے میں ونڈا، کھل اور چاول کتنے کلو ڈلتے ہیں؟ روزانہ کل وزن لکھنے پر خود بخود الگ الگ تقسیم ہو جائے گا</p>
+                        </div>
+                        <span class="text-xs font-extrabold bg-orange-200 text-orange-950 px-3 py-1 rounded-xl">
+                            کل بیچ وزن: <span id="recipeTotalKgLabel">20</span> کلو
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label for="recipeWandaKg" class="block text-xs font-bold text-slate-700 mb-1">ونڈا (کلو)</label>
+                            <input type="number" id="recipeWandaKg" inputmode="decimal" min="0" step="any" placeholder="10"
+                                class="recipe-input w-full px-3.5 py-2.5 rounded-xl border border-orange-300 bg-white focus:border-orange-600 focus:outline-hidden font-bold text-base">
+                            <div class="text-[11px] text-orange-900 font-bold mt-1">حصہ: <span id="recipeWandaPct">50.0</span>%</div>
+                        </div>
+                        <div>
+                            <label for="recipeKhallKg" class="block text-xs font-bold text-slate-700 mb-1">کھل (کلو)</label>
+                            <input type="number" id="recipeKhallKg" inputmode="decimal" min="0" step="any" placeholder="6"
+                                class="recipe-input w-full px-3.5 py-2.5 rounded-xl border border-orange-300 bg-white focus:border-orange-600 focus:outline-hidden font-bold text-base">
+                            <div class="text-[11px] text-orange-900 font-bold mt-1">حصہ: <span id="recipeKhallPct">30.0</span>%</div>
+                        </div>
+                        <div>
+                            <label for="recipeRiceKg" class="block text-xs font-bold text-slate-700 mb-1">چاول (کلو)</label>
+                            <input type="number" id="recipeRiceKg" inputmode="decimal" min="0" step="any" placeholder="4"
+                                class="recipe-input w-full px-3.5 py-2.5 rounded-xl border border-orange-300 bg-white focus:border-orange-600 focus:outline-hidden font-bold text-base">
+                            <div class="text-[11px] text-orange-900 font-bold mt-1">حصہ: <span id="recipeRicePct">20.0</span>%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Employee Monthly Salary Setup -->
+                <div class="bg-purple-50/70 border border-purple-200 rounded-2xl p-4 space-y-3">
+                    <h3 class="font-extrabold text-purple-950 text-sm sm:text-base">👷 ملازم کی ماہانہ تنخواہ</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="setupEmpName" class="block text-xs font-bold text-slate-700 mb-1">ملازم کا نام (اختیاری)</label>
+                            <input type="text" id="setupEmpName" placeholder="مثلاً: محمد علی"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-purple-300 bg-white focus:border-purple-600 focus:outline-hidden font-bold text-sm">
+                        </div>
+                        <div>
+                            <label for="setupEmpSalary" class="block text-xs font-bold text-slate-700 mb-1">ماہانہ کل تنخواہ (روپے)</label>
+                            <input type="number" id="setupEmpSalary" inputmode="decimal" min="0" step="any" placeholder="مثلاً 25000"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-purple-300 bg-white focus:border-purple-600 focus:outline-hidden font-bold text-base">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Save / Cancel Actions -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <button type="button" id="cancelSetupBtn" class="hidden px-4 py-3 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs sm:text-sm cursor-pointer">
+                        واپس روزانہ حساب پر جائیں
+                    </button>
+                    <button type="submit" id="saveSetupBtn" class="flex-1 sm:flex-initial bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-6 py-3.5 rounded-2xl shadow-md transition text-sm sm:text-base cursor-pointer">
+                        ✅ محفوظ کریں اور روزانہ حساب شروع کریں
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- SCREEN 2: DAILY LEDGER                                              -->
+        <!-- =================================================================== -->
+        <div id="dailySection" class="hidden space-y-5">
+
+            <!-- Master Summary Strip -->
+            <section class="bg-white rounded-3xl elevated-card border border-emerald-200 p-4 sm:p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                    <h2 class="text-sm sm:text-base font-extrabold text-emerald-950">🏡 فارم کے جانور، ریٹ اور ملازم تنخواہ</h2>
+                    <button type="button" id="cardEditSetupBtn" class="bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-extrabold px-3 py-1.5 rounded-xl text-xs cursor-pointer">
+                        ✏️ جانور / ریٹ / ملازم تبدیل کریں
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 text-center">
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-2.5">
+                        <div class="text-[11px] font-bold text-emerald-900">کل جانور</div>
+                        <div id="viewGrandAnimals" class="text-xl font-extrabold text-emerald-950">0</div>
+                        <div class="text-[11px] text-slate-600">دودھ والے: <strong id="viewMilkingTotal">0</strong> | بچے: <strong id="viewCalvesTotal">0</strong></div>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-2.5">
+                        <div class="text-[11px] font-bold text-slate-800">بھینسیں و گائے</div>
+                        <div class="text-xs font-extrabold text-slate-900 mt-1">🐃 بھینس: <span id="viewBufCount">0</span> (<span id="viewBufMilkCount">0</span> دودھ)</div>
+                        <div class="text-xs font-extrabold text-slate-900">🐄 گائے: <span id="viewCowCount">0</span> (<span id="viewCowMilkCount">0</span> دودھ)</div>
+                    </div>
+                    <div class="bg-blue-50 border border-blue-200 rounded-2xl p-2.5">
+                        <div class="text-[11px] font-bold text-blue-900">دودھ ریٹ (فی لیٹر)</div>
+                        <div class="text-xs font-extrabold text-emerald-800 mt-1">بھینس: <span id="viewBufRate">0</span> روپے</div>
+                        <div class="text-xs font-extrabold text-amber-800">گائے: <span id="viewCowRate">0</span> روپے</div>
+                    </div>
+                    <div class="bg-purple-50 border border-purple-200 rounded-2xl p-2.5">
+                        <div class="text-[11px] font-bold text-purple-900">ملازم ماہانہ تنخواہ</div>
+                        <div id="viewEmpSalary" class="text-lg font-extrabold text-purple-950 mt-0.5">0</div>
+                        <div class="text-[10px] text-slate-600 truncate" id="viewEmpName">ملازم</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Daily Entry Form Card -->
+            <section class="bg-white rounded-3xl elevated-card border border-slate-200 overflow-hidden">
+                <div class="bg-amber-50/80 px-4 sm:px-6 py-3.5 border-b border-amber-200/80 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-extrabold text-slate-900">📅 روزانہ کا حساب درج کریں</h2>
+                        <p class="text-xs text-slate-600">مقدار کلو (KG) میں درج کریں، قیمت فی من (40 کلو) کے ریٹ سے خود بخود نکلے گی</p>
+                    </div>
+                    <div class="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-emerald-300">
+                        <label for="dailyDate" class="text-xs font-extrabold text-emerald-900">تاریخ:</label>
+                        <input type="date" id="dailyDate" class="text-xs sm:text-sm font-extrabold text-slate-900 bg-transparent focus:outline-hidden">
+                    </div>
+                </div>
+
+                <div class="p-4 sm:p-6 space-y-6">
+
+                    <!-- 1. BHUSA & GREEN FODDER / SILAGE (KG -> MAUNDS @ PER MAUND RATE) -->
+                    <div class="space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="text-sm sm:text-base font-extrabold text-emerald-950">🌾 1. روزانہ بھوسا اور سبز گھاس / سائلیج (وزن کلو میں، ریٹ فی من = 40 کلو)</h3>
+                            <span class="text-xs bg-amber-100 text-amber-950 border border-amber-300 font-extrabold px-3 py-1 rounded-xl">
+                                بھوسا + گھاس/سائلیج خرچ: <span id="fodderSubtotalText">0</span> روپے
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- Bhusa / Dry Fodder -->
+                            <div class="bg-amber-50/60 border border-amber-200 rounded-2xl p-4 space-y-2.5">
+                                <div class="flex items-center justify-between border-b border-amber-200/80 pb-1.5">
+                                    <span class="font-extrabold text-amber-950 text-sm">بھوسا / سوکھا گھاس</span>
+                                    <span id="bhusaMaundText" class="text-xs font-bold bg-amber-200 text-amber-950 px-2.5 py-0.5 rounded-lg">0.00 من</span>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <div>
+                                        <label for="bhusaKg" class="block text-xs font-bold text-slate-700 mb-1">آج کا استعمال (کلو)</label>
+                                        <input type="number" id="bhusaKg" inputmode="decimal" min="0" step="any" placeholder="0"
+                                            class="calc-field w-full px-3 py-2 rounded-xl border border-amber-300 bg-white focus:border-amber-600 focus:outline-hidden font-bold text-base">
+                                    </div>
+                                    <div>
+                                        <label for="bhusaRatePerMaund" class="block text-xs font-bold text-slate-700 mb-1">ریٹ فی من (40 کلو)</label>
+                                        <input type="number" id="bhusaRatePerMaund" inputmode="decimal" min="0" step="any" placeholder="0"
+                                            class="calc-field w-full px-3 py-2 rounded-xl border border-amber-300 bg-white focus:border-amber-600 focus:outline-hidden font-bold text-sm">
+                                    </div>
+                                </div>
+                                <div class="bg-amber-100/80 rounded-xl px-3 py-2 flex items-center justify-between text-xs font-extrabold">
+                                    <span class="text-amber-950">بھوسا رقم:</span>
+                                    <span class="text-rose-700 text-sm"><span id="bhusaCostText">0</span> روپے</span>
+                                </div>
+                            </div>
+
+                            <!-- Green Fodder / Silage -->
+                            <div class="bg-emerald-50/60 border border-emerald-200 rounded-2xl p-4 space-y-2.5">
+                                <div class="flex items-center justify-between border-b border-emerald-200/80 pb-1.5">
+                                    <span class="font-extrabold text-emerald-950 text-sm">سبز گھاس / سائلیج</span>
+                                    <span id="grassMaundText" class="text-xs font-bold bg-emerald-200 text-emerald-950 px-2.5 py-0.5 rounded-lg">0.00 من</span>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <div>
+                                        <label for="grassKg" class="block text-xs font-bold text-slate-700 mb-1">آج کا استعمال (کلو)</label>
+                                        <input type="number" id="grassKg" inputmode="decimal" min="0" step="any" placeholder="0"
+                                            class="calc-field w-full px-3 py-2 rounded-xl border border-emerald-300 bg-white focus:border-emerald-600 focus:outline-hidden font-bold text-base">
+                                    </div>
+                                    <div>
+                                        <label for="grassRatePerMaund" class="block text-xs font-bold text-slate-700 mb-1">ریٹ فی من (40 کلو)</label>
+                                        <input type="number" id="grassRatePerMaund" inputmode="decimal" min="0" step="any" placeholder="0"
+                                            class="calc-field w-full px-3 py-2 rounded-xl border border-emerald-300 bg-white focus:border-emerald-600 focus:outline-hidden font-bold text-sm">
+                                    </div>
+                                </div>
+                                <div class="bg-emerald-100/80 rounded-xl px-3 py-2 flex items-center justify-between text-xs font-extrabold">
+                                    <span class="text-emerald-950">سبز گھاس / سائلیج رقم:</span>
+                                    <span class="text-rose-700 text-sm"><span id="grassCostText">0</span> روپے</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="border-slate-200">
+
+                    <!-- 2. WANDA, KHALL & RICE (MIXTURE / MABRA AUTO-SPLIT + SEPARATE PER-MAUND RATES) -->
+                    <div class="bg-orange-50/60 border border-orange-200 rounded-2xl p-4 space-y-3.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-sm sm:text-base font-extrabold text-orange-950">🥣 2. ونڈا، کھل اور چاول (بڑوں اور بچھڑوں کا کل استعمال)</h3>
+                                <p class="text-[11px] text-slate-600">مکسچر/مبرے کا کل وزن (کلو) لکھیں تو سیٹنگ کے تناسب کے مطابق ونڈا، کھل اور چاول خود تقسیم ہو جائیں گے (آپ الگ سے بھی بدل سکتے ہیں)</p>
+                            </div>
+                            <span class="text-xs font-extrabold bg-orange-200 text-orange-950 px-3 py-1 rounded-xl">
+                                کل مجموعی رقم: <span id="totalConcentrateCostText">0</span> روپے
+                            </span>
+                        </div>
+
+                        <!-- Quick Total Mixture / Mabra Input -->
+                        <div class="bg-white border border-orange-300 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex-1">
+                                <label for="dailyMixTotalKg" class="block text-xs font-extrabold text-orange-950 mb-1">
+                                    کل تیار مکسچر / مبرہ کا وزن (کلو) — خودکار تقسیم کے لیے
+                                </label>
+                                <input type="number" id="dailyMixTotalKg" inputmode="decimal" min="0" step="any" placeholder="مثلاً 60 کلو"
+                                    class="w-full px-3.5 py-2 rounded-xl border border-orange-300 bg-orange-50/40 focus:border-orange-600 focus:outline-hidden font-extrabold text-base text-orange-950">
+                            </div>
+                            <div class="text-xs text-slate-700 bg-orange-50 border border-orange-200 rounded-xl px-3 py-2 shrink-0">
+                                <div class="font-bold text-orange-950">سیٹ ترکیب (<span id="activeRecipeBatchLabel">20</span> کلو بیچ):</div>
+                                <div>ونڈا: <strong id="activeRecipeWandaLabel">10</strong> کلو | کھل: <strong id="activeRecipeKhallLabel">6</strong> کلو | چاول: <strong id="activeRecipeRiceLabel">4</strong> کلو</div>
+                            </div>
+                        </div>
+
+                        <!-- Three Separate Items: Wanda, Khall, Rice -->
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                            <!-- Wanda -->
+                            <div class="bg-white border border-orange-200 rounded-2xl p-3.5 space-y-2">
+                                <div class="flex items-center justify-between border-b border-orange-100 pb-1">
+                                    <span class="font-extrabold text-orange-950 text-sm">ونڈا</span>
+                                    <span id="wandaMaundText" class="text-[11px] font-bold bg-orange-100 text-orange-900 px-2 py-0.5 rounded-md">0.00 من</span>
+                                </div>
+                                <div>
+                                    <label for="wandaKg" class="block text-[11px] font-bold text-slate-700 mb-1">وزن (کلو)</label>
+                                    <input type="number" id="wandaKg" inputmode="decimal" min="0" step="any" placeholder="0"
+                                        class="calc-field w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-orange-600 focus:outline-hidden font-bold text-sm">
+                                </div>
+                                <div>
+                                    <label for="wandaRatePerMaund" class="block text-[11px] font-bold text-slate-700 mb-1">ریٹ فی من (40 کلو)</label>
+                                    <input type="number" id="wandaRatePerMaund" inputmode="decimal" min="0" step="any" placeholder="0"
+                                        class="calc-field w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-orange-600 focus:outline-hidden font-bold text-sm">
+                                </div>
+                                <div class="bg-orange-50 rounded-xl px-3 py-1.5 flex items-center justify-between text-xs font-extrabold">
+                                    <span>ونڈا رقم:</span>
+                                    <span class="text-rose-700"><span id="wandaCostText">0</span> روپے</span>
+                                </div>
+                            </div>
+
+                            <!-- Khall -->
+                            <div class="bg-white border border-orange-200 rounded-2xl p-3.5 space-y-2">
+                                <div class="flex items-center justify-between border-b border-orange-100 pb-1">
+                                    <span class="font-extrabold text-orange-950 text-sm">کھل</span>
+                                    <span id="khallMaundText" class="text-[11px] font-bold bg-orange-100 text-orange-900 px-2 py-0.5 rounded-md">0.00 من</span>
+                                </div>
+                                <div>
+                                    <label for="khallKg" class="block text-[11px] font-bold text-slate-700 mb-1">وزن (کلو)</label>
+                                    <input type="number" id="khallKg" inputmode="decimal" min="0" step="any" placeholder="0"
+                                        class="calc-field w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-orange-600 focus:outline-hidden font-bold text-sm">
+                                </div>
+                                <div>
+                                    <label for="khallRatePerMaund" class="block text-[11px] font-bold text-slate-700 mb-1">ریٹ فی من (40 کلو)</label>
+                                    <input type="number" id="khallRatePerMaund" inputmode="decimal" min="0" step="any" placeholder="0"
+                                        class="calc-field w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-orange-600 focus:outline-hidden font-bold text-sm">
+                                </div>
+                                <div class="bg-orange-50 rounded-xl px-3 py-1.5 flex items-center justify-between text-xs font-extrabold">
+                                    <span>کھل رقم:</span>
+                                    <span class="text-rose-700"><span id="khallCostText">0</span> روپے</span>
+                                </div>
+                            </div>
+
+                            <!-- Rice -->
+                            <div class="bg-white border border-orange-200 rounded-2xl p-3.5 space-y-2">
+                                <div class="flex items-center justify-between border-b border-orange-100 pb-1">
+                                    <span class="font-extrabold text-orange-950 text-sm">چاول</span>
+                                    <span id="riceMaundText" class="text-[11px] font-bold bg-orange-100 text-orange-900 px-2 py-0.5 rounded-md">0.00 من</span>
+                                </div>
+                                <div>
+                                    <label for="riceKg" class="block text-[11px] font-bold text-slate-700 mb-1">وزن (کلو)</label>
+                                    <input type="number" id="riceKg" inputmode="decimal" min="0" step="any" placeholder="0"
+                                        class="calc-field w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-orange-600 focus:outline-hidden font-bold text-sm">
+                                </div>
+                                <div>
+                                    <label for="riceRatePerMaund" class="block text-[11px] font-bold text-slate-700 mb-1">ریٹ فی من (40 کلو)</label>
+                                    <input type="number" id="riceRatePerMaund" inputmode="decimal" min="0" step="any" placeholder="0"
+                                        class="calc-field w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-orange-600 focus:outline-hidden font-bold text-sm">
+                                </div>
+                                <div class="bg-orange-50 rounded-xl px-3 py-1.5 flex items-center justify-between text-xs font-extrabold">
+                                    <span>چاول رقم:</span>
+                                    <span class="text-rose-700"><span id="riceCostText">0</span> روپے</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Combined Totals Bar for Wanda + Khall + Rice -->
+                        <div class="bg-orange-900 text-white rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold">
+                            <span>کل مجموعی وزن: <strong id="totalConcentrateKgText" class="text-amber-300">0</strong> کلو (<strong id="totalConcentrateMaundText" class="text-amber-200">0.00</strong> من)</span>
+                            <span>ونڈا + کھل + چاول کل رقم: <strong id="totalConcentrateBarCost" class="text-amber-300 text-base">0</strong> روپے</span>
+                        </div>
+                    </div>
+
+                    <hr class="border-slate-200">
+
+                    <!-- 3. EMPLOYEE MONTHLY SALARY & DAILY CASH TAKEN -->
+                    <div class="bg-purple-50/70 border border-purple-200 rounded-2xl p-4 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="text-sm sm:text-base font-extrabold text-purple-950">👷 3. ملازم کی تنخواہ اور روزانہ کے پیسے (<span id="ledgerEmpName">ملازم</span>)</h3>
+                            <span class="text-xs font-bold bg-purple-200/80 text-purple-950 px-2.5 py-0.5 rounded-lg">
+                                ماہانہ تنخواہ: <span id="ledgerMonthlySalary">0</span> روپے
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-center">
+                            <div class="bg-white rounded-2xl p-3.5 border border-purple-200 space-y-2">
+                                <label for="empTodayCash" class="block text-xs font-extrabold text-purple-950">
+                                    ملازم نے آج کتنے پیسے لیے؟ (روپے)
+                                </label>
+                                <input type="number" id="empTodayCash" inputmode="decimal" min="0" step="any" placeholder="مثلاً 200، 300، 500، 1000"
+                                    class="calc-field w-full px-3.5 py-2.5 rounded-xl border border-purple-300 bg-purple-50/30 focus:border-purple-600 focus:outline-hidden font-extrabold text-base text-purple-950">
+                                <div class="flex flex-wrap gap-1.5">
+                                    <button type="button" data-add-cash="200" class="quick-cash-btn px-2.5 py-1 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-950 text-xs font-extrabold cursor-pointer">+200</button>
+                                    <button type="button" data-add-cash="300" class="quick-cash-btn px-2.5 py-1 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-950 text-xs font-extrabold cursor-pointer">+300</button>
+                                    <button type="button" data-add-cash="500" class="quick-cash-btn px-2.5 py-1 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-950 text-xs font-extrabold cursor-pointer">+500</button>
+                                    <button type="button" data-add-cash="1000" class="quick-cash-btn px-2.5 py-1 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-950 text-xs font-extrabold cursor-pointer">+1000</button>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-3 gap-2 text-center">
+                                <div class="bg-white border border-purple-200 rounded-2xl p-2.5">
+                                    <div class="text-[11px] font-bold text-slate-600">کل تنخواہ</div>
+                                    <div id="empSummarySalary" class="text-sm sm:text-base font-extrabold text-purple-950 mt-0.5">0</div>
+                                </div>
+                                <div class="bg-white border border-rose-200 rounded-2xl p-2.5">
+                                    <div class="text-[11px] font-bold text-rose-800">اس ماہ لیے گئے</div>
+                                    <div id="empMonthTakenText" class="text-sm sm:text-base font-extrabold text-rose-700 mt-0.5">0</div>
+                                </div>
+                                <div id="empBalanceBox" class="bg-emerald-50 border border-emerald-300 rounded-2xl p-2.5">
+                                    <div id="empBalanceLabel" class="text-[11px] font-bold text-emerald-900">بقایا تنخواہ</div>
+                                    <div id="empBalanceText" class="text-sm sm:text-base font-extrabold text-emerald-800 mt-0.5">0</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="border-slate-200">
+
+                    <!-- 4. DAILY MILK PRODUCTION: BUFFALO & COW SEPARATE -->
+                    <div class="space-y-3">
+                        <h3 class="text-sm sm:text-base font-extrabold text-emerald-950">🥛 4. آج کا دودھ (بھینس اور گائے علیحدہ علیحدہ)</h3>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- Buffalo Milk -->
+                            <div class="bg-slate-50 border border-emerald-200 rounded-2xl p-4 space-y-2.5">
+                                <div class="flex items-center justify-between border-b border-emerald-200/80 pb-1.5">
+                                    <span class="font-extrabold text-emerald-950 text-sm">🐃 بھینس کا دودھ</span>
+                                    <span class="text-xs font-bold text-emerald-800">ریٹ: <span id="milkBufRateLabel">0</span> روپے/لیٹر</span>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2.5">
+                                    <div>
+                                        <label for="bufTotalMilk" class="block text-xs font-bold text-slate-700 mb-1">ٹوٹل دودھ (لیٹر)</label>
+                                        <input type="number" id="bufTotalMilk" inputmode="decimal" min="0" step="any" placeholder="0"
+                                            class="calc-field w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-emerald-600 focus:outline-hidden font-bold text-base">
+                                    </div>
+                                    <div>
+                                        <label for="bufSoldMilk" class="block text-xs font-bold text-slate-700 mb-1">سیل دودھ (لیٹر)</label>
+                                        <input type="number" id="bufSoldMilk" inputmode="decimal" min="0" step="any" placeholder="0"
+                                            class="calc-field w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-emerald-600 focus:outline-hidden font-bold text-base">
+                                    </div>
+                                </div>
+                                <p id="bufMilkErr" class="hidden text-[11px] font-bold text-red-600">سیل دودھ ٹوٹل دودھ سے زیادہ نہیں ہو سکتا</p>
+                                <div class="bg-white rounded-xl p-2.5 border border-slate-200 flex items-center justify-between text-xs">
+                                    <span>گھر میں رکھا: <strong id="bufHomeMilkText" class="text-purple-800 text-sm">0</strong> لیٹر</span>
+                                    <span>سیل رقم: <strong id="bufSoldAmtText" class="text-emerald-800 text-sm">0</strong> روپے</span>
+                                </div>
+                            </div>
+
+                            <!-- Cow Milk -->
+                            <div class="bg-slate-50 border border-amber-200 rounded-2xl p-4 space-y-2.5">
+                                <div class="flex items-center justify-between border-b border-amber-200/80 pb-1.5">
+                                    <span class="font-extrabold text-amber-950 text-sm">🐄 گائے کا دودھ</span>
+                                    <span class="text-xs font-bold text-amber-800">ریٹ: <span id="milkCowRateLabel">0</span> روپے/لیٹر</span>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2.5">
+                                    <div>
+                                        <label for="cowTotalMilk" class="block text-xs font-bold text-slate-700 mb-1">ٹوٹل دودھ (لیٹر)</label>
+                                        <input type="number" id="cowTotalMilk" inputmode="decimal" min="0" step="any" placeholder="0"
+                                            class="calc-field w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-amber-600 focus:outline-hidden font-bold text-base">
+                                    </div>
+                                    <div>
+                                        <label for="cowSoldMilk" class="block text-xs font-bold text-slate-700 mb-1">سیل دودھ (لیٹر)</label>
+                                        <input type="number" id="cowSoldMilk" inputmode="decimal" min="0" step="any" placeholder="0"
+                                            class="calc-field w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-amber-600 focus:outline-hidden font-bold text-base">
+                                    </div>
+                                </div>
+                                <p id="cowMilkErr" class="hidden text-[11px] font-bold text-red-600">سیل دودھ ٹوٹل دودھ سے زیادہ نہیں ہو سکتا</p>
+                                <div class="bg-white rounded-xl p-2.5 border border-slate-200 flex items-center justify-between text-xs">
+                                    <span>گھر میں رکھا: <strong id="cowHomeMilkText" class="text-purple-800 text-sm">0</strong> لیٹر</span>
+                                    <span>سیل رقم: <strong id="cowSoldAmtText" class="text-emerald-800 text-sm">0</strong> روپے</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- 5. FINAL COLLECTIVE SUMMARY: MILK, SALE, EXPENSE, SILAGE & PROFIT/LOSS -->
+            <section class="bg-emerald-950 text-white rounded-3xl elevated-card border border-emerald-800 overflow-hidden">
+                <div class="px-4 sm:px-6 py-3.5 bg-black/25 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-sm sm:text-base font-extrabold">📊 آج کا مکمل مجموعی حساب (دودھ، سیل، خرچ، سائلیج اور بچت / نقصان)</h2>
+                    <span id="summaryDateTag" class="text-xs font-bold text-amber-300">تاریخ</span>
+                </div>
+
+                <div class="p-4 sm:p-6 space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div class="bg-white/10 border border-white/15 rounded-2xl p-3.5">
+                            <div class="text-xs text-emerald-200">آج کا کل دودھ</div>
+                            <div id="sumAllMilk" class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">0 لیٹر</div>
+                            <div class="text-[11px] text-slate-200 mt-1">
+                                سیل: <strong id="sumAllSoldMilk" class="text-sky-300">0</strong> | گھر کا: <strong id="sumAllHomeMilk" class="text-purple-300">0</strong>
+                            </div>
+                        </div>
+
+                        <div class="bg-white/10 border border-emerald-400/30 rounded-2xl p-3.5">
+                            <div class="text-xs text-emerald-200">دودھ کی سیل سے رقم</div>
+                            <div class="text-xl sm:text-2xl font-extrabold text-emerald-300 mt-0.5">
+                                <span id="sumAllMilkSale">0</span> <span class="text-xs font-normal">روپے</span>
+                            </div>
+                            <div class="text-[11px] text-emerald-100 mt-1">
+                                بھینس: <strong id="sumBufSale">0</strong> | گائے: <strong id="sumCowSale">0</strong>
+                            </div>
+                        </div>
+
+                        <div class="bg-white/10 border border-rose-400/30 rounded-2xl p-3.5">
+                            <div class="text-xs text-rose-200">آج کا کل خرچ</div>
+                            <div class="text-xl sm:text-2xl font-extrabold text-rose-300 mt-0.5">
+                                <span id="sumAllExpense">0</span> <span class="text-xs font-normal">روپے</span>
+                            </div>
+                            <div class="text-[11px] text-rose-100 mt-1">
+                                چارہ/ونڈا: <strong id="sumFeedPart">0</strong> | ملازم: <strong id="sumEmpPart" class="text-purple-200">0</strong>
+                            </div>
+                        </div>
+
+                        <div id="netResultBox" class="bg-emerald-500/25 border-2 border-emerald-400 rounded-2xl p-3.5 flex flex-col justify-between">
+                            <div>
+                                <div id="netResultTitle" class="text-xs font-extrabold text-emerald-200">آج کی بچت</div>
+                                <div id="netResultAmount" class="text-xl sm:text-2xl font-extrabold text-emerald-300 mt-0.5">0 روپے</div>
+                            </div>
+                            <div class="text-[11px] text-amber-200 mt-1">
+                                سبز گھاس / سائلیج خرچ: <strong id="sumSilageExpense">0</strong> روپے
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Detailed Breakdown Strip -->
+                    <div class="bg-white/5 border border-white/10 rounded-2xl px-4 py-2.5 text-xs text-emerald-100 flex flex-wrap items-center justify-between gap-2">
+                        <span>کل جانور: <strong id="sumAnimalsBadge" class="text-white">0</strong></span>
+                        <span>بھوسا: <strong id="sumBhusaBadge" class="text-amber-200">0</strong> روپے</span>
+                        <span>سبز گھاس/سائلیج: <strong id="sumSilageBadge" class="text-emerald-200">0</strong> روپے</span>
+                        <span>ونڈا+کھل+چاول: <strong id="sumMixBadge" class="text-orange-200">0</strong> روپے</span>
+                        <span>گھر کا دودھ مالیت: <strong id="sumHomeValBadge" class="text-purple-200">0</strong> روپے</span>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                        <button type="button" id="clearDailyBtn" class="px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-bold cursor-pointer">
+                            🔄 فارم صاف کریں
+                        </button>
+                        <button type="button" id="saveDailyBtn" class="flex-1 sm:flex-initial bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold px-6 py-3.5 rounded-2xl shadow-lg text-sm sm:text-base cursor-pointer">
+                            💾 آج کا ریکارڈ محفوظ کریں
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Monthly Summary & CSV Export -->
+            <section class="bg-white rounded-3xl elevated-card border border-slate-200 p-4 sm:p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                    <div>
+                        <h2 class="text-sm sm:text-base font-extrabold text-slate-900">📆 ماہانہ خلاصہ (<span id="monthTitleLabel">--</span>)</h2>
+                        <p class="text-xs text-slate-500">اس مہینے کی دودھ سیل، چارہ/ونڈا خرچ، ملازم کے لیے گئے پیسے اور مجموعی بچت/نقصان</p>
+                    </div>
+                    <button type="button" id="downloadCsvBtn" class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold px-3.5 py-2 rounded-xl text-xs sm:text-sm cursor-pointer">
+                        📥 ایکسل (CSV) ڈاؤن لوڈ کریں
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-2.5">
+                        <div class="text-[11px] font-bold text-emerald-900">ماہانہ سیل</div>
+                        <div id="mSaleTotal" class="text-base font-extrabold text-emerald-800">0</div>
+                    </div>
+                    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-2.5">
+                        <div class="text-[11px] font-bold text-amber-900">ماہانہ چارہ/ونڈا</div>
+                        <div id="mFeedTotal" class="text-base font-extrabold text-rose-700">0</div>
+                    </div>
+                    <div class="bg-purple-50 border border-purple-200 rounded-2xl p-2.5">
+                        <div class="text-[11px] font-bold text-purple-900">ملازم نے لیے</div>
+                        <div id="mEmpTakenTotal" class="text-base font-extrabold text-purple-900">0</div>
+                    </div>
+                    <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-2.5">
+                        <div class="text-[11px] font-bold text-indigo-900">بقایا تنخواہ</div>
+                        <div id="mEmpRemTotal" class="text-base font-extrabold text-indigo-900">0</div>
+                    </div>
+                    <div class="col-span-2 sm:col-span-1 bg-slate-900 text-white rounded-2xl p-2.5">
+                        <div class="text-[11px] font-bold text-amber-300">ماہانہ بچت / نقصان</div>
+                        <div id="mNetTotal" class="text-base font-extrabold text-emerald-300">0</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Saved Daily Records History -->
+            <section class="bg-white rounded-3xl elevated-card border border-slate-200 overflow-hidden">
+                <div class="bg-slate-50 px-4 sm:px-6 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-sm sm:text-base font-extrabold text-slate-900">📒 محفوظ شدہ روزانہ ریکارڈ</h2>
+                    <span class="text-xs font-extrabold bg-emerald-50 text-emerald-900 border border-emerald-200 px-3 py-1 rounded-xl">
+                        مجموعی بچت / نقصان: <span id="allTimeNetText">0</span> روپے
+                    </span>
+                </div>
+                <div id="historyList" class="p-4 sm:p-6 space-y-3"></div>
+            </section>
+
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            'use strict';
+
+            const STORE_KEYS = {
+                SETUP: 'dairy_farm_master_v2',
+                RECORDS: 'dairy_farm_records_v2'
+            };
+
+            // Fallback in-memory storage if localStorage is restricted or quota-limited
+            window.__dairyMemoryStore = window.__dairyMemoryStore || {};
+
+            const safeStorage = {
+                get: function (key) {
+                    try {
+                        const val = window.localStorage.getItem(key);
+                        if (val !== null) {
+                            window.__dairyMemoryStore[key] = val;
+                            return val;
+                        }
+                    } catch (err) {
+                        // Fall back to memory store
+                    }
+                    return Object.prototype.hasOwnProperty.call(window.__dairyMemoryStore, key)
+                        ? window.__dairyMemoryStore[key]
+                        : null;
+                },
+                set: function (key, value) {
+                    const strVal = String(value);
+                    window.__dairyMemoryStore[key] = strVal;
+                    try {
+                        window.localStorage.setItem(key, strVal);
+                    } catch (err) {
+                        // Memory store still preserves data for active session
+                    }
+                }
+            };
+
+            let masterSetup = {
+                milkingBuffaloes: 0,
+                buffaloCalves: 0,
+                milkingCows: 0,
+                cowCalves: 0,
+                buffaloMilkRate: 0,
+                cowMilkRate: 0,
+                bhusaRateMaund: 0,
+                grassRateMaund: 0,
+                wandaRateMaund: 0,
+                khallRateMaund: 0,
+                riceRateMaund: 0,
+                recipeWandaKg: 10,
+                recipeKhallKg: 6,
+                recipeRiceKg: 4,
+                employeeName: 'ملازم',
+                employeeMonthlySalary: 0,
+                isSaved: false
+            };
+
+            let dailyRecords = [];
+            let toastTimer = null;
+
+            function num(val) {
+                if (val === null || val === undefined || val === '') return 0;
+                const parsed = parseFloat(val);
+                return (isNaN(parsed) || parsed < 0) ? 0 : parsed;
+            }
+
+            function fmt(n) {
+                const rounded = Math.round(n * 100) / 100;
+                return rounded.toLocaleString('en-US');
+            }
+
+            function todayIso() {
+                const now = new Date();
+                const y = now.getFullYear();
+                const m = String(now.getMonth() + 1).padStart(2, '0');
+                const d = String(now.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+            }
+
+            function formatDisplayDate(iso) {
+                if (!iso) return 'آج';
+                const parts = iso.split('-');
+                return parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : iso;
+            }
+
+            function getMonthKey(iso) {
+                return (iso && iso.length >= 7) ? iso.slice(0, 7) : todayIso().slice(0, 7);
+            }
+
+            function showToast(msg, isError) {
+                const banner = document.getElementById('toastBanner');
+                const inner = document.getElementById('toastInner');
+                const icon = document.getElementById('toastIcon');
+                const text = document.getElementById('toastMessage');
+
+                if (toastTimer) clearTimeout(toastTimer);
+                text.textContent = msg;
+                if (isError) {
+                    icon.textContent = '⚠️';
+                    inner.className = 'toast-anim bg-red-800 text-white border border-red-400 px-4 py-3 rounded-2xl shadow-2xl flex items-center justify-center gap-2 text-xs sm:text-sm font-bold text-center';
+                } else {
+                    icon.textContent = '✅';
+                    inner.className = 'toast-anim bg-emerald-950 text-white border border-emerald-400 px-4 py-3 rounded-2xl shadow-2xl flex items-center justify-center gap-2 text-xs sm:text-sm font-bold text-center';
+                }
+
+                banner.classList.remove('hidden');
+                toastTimer = setTimeout(function () {
+                    banner.classList.add('hidden');
+                }, 3000);
+            }
+
+            function showConfirm(message, onConfirm) {
+                const modal = document.getElementById('confirmModal');
+                const textEl = document.getElementById('confirmModalText');
+                const okBtn = document.getElementById('confirmOkBtn');
+                const cancelBtn = document.getElementById('confirmCancelBtn');
+
+                textEl.textContent = message;
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+
+                const cleanup = function () {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                    okBtn.onclick = null;
+                    cancelBtn.onclick = null;
+                };
+
+                cancelBtn.onclick = cleanup;
+                okBtn.onclick = function () {
+                    cleanup();
+                    onConfirm();
+                };
+            }
+
+            function loadPersistedData() {
+                const rawSetup = safeStorage.get(STORE_KEYS.SETUP);
+                if (rawSetup) {
+                    try {
+                        const parsed = JSON.parse(rawSetup);
+                        if (parsed && typeof parsed === 'object') {
+                            masterSetup = Object.assign({}, masterSetup, parsed);
+                        }
+                    } catch (e) {
+                        // Keep default setup
+                    }
+                }
+
+                const rawRecords = safeStorage.get(STORE_KEYS.RECORDS);
+                if (rawRecords) {
+                    try {
+                        const arr = JSON.parse(rawRecords);
+                        if (Array.isArray(arr)) {
+                            dailyRecords = arr;
+                        }
+                    } catch (e) {
+                        dailyRecords = [];
+                    }
+                }
+            }
+
+            function updateSetupAnimalTotals() {
+                const mBuf = num(document.getElementById('setupMilkingBuf').value);
+                const cBuf = num(document.getElementById('setupCalvesBuf').value);
+                const mCow = num(document.getElementById('setupMilkingCow').value);
+                const cCow = num(document.getElementById('setupCalvesCow').value);
+
+                const bufTotal = mBuf + cBuf;
+                const cowTotal = mCow + cCow;
+                const milkingTotal = mBuf + mCow;
+                const calvesTotal = cBuf + cCow;
+                const grandTotal = bufTotal + cowTotal;
+
+                document.getElementById('setupBufTotal').textContent = bufTotal;
+                document.getElementById('setupCowTotal').textContent = cowTotal;
+                document.getElementById('setupGrandTotal').textContent = grandTotal;
+                document.getElementById('setupMilkingTotal').textContent = milkingTotal;
+                document.getElementById('setupCalvesTotal').textContent = calvesTotal;
+            }
+
+            function updateRecipePercentages() {
+                const w = num(document.getElementById('recipeWandaKg').value);
+                const k = num(document.getElementById('recipeKhallKg').value);
+                const r = num(document.getElementById('recipeRiceKg').value);
+                const total = w + k + r;
+
+                document.getElementById('recipeTotalKgLabel').textContent = fmt(total);
+                if (total > 0) {
+                    document.getElementById('recipeWandaPct').textContent = ((w / total) * 100).toFixed(1);
+                    document.getElementById('recipeKhallPct').textContent = ((k / total) * 100).toFixed(1);
+                    document.getElementById('recipeRicePct').textContent = ((r / total) * 100).toFixed(1);
+                } else {
+                    document.getElementById('recipeWandaPct').textContent = '0.0';
+                    document.getElementById('recipeKhallPct').textContent = '0.0';
+                    document.getElementById('recipeRicePct').textContent = '0.0';
+                }
+            }
+
+            function openSetupScreen(allowCancel) {
+                document.getElementById('setupMilkingBuf').value = masterSetup.milkingBuffaloes || '';
+                document.getElementById('setupCalvesBuf').value = masterSetup.buffaloCalves || '';
+                document.getElementById('setupMilkingCow').value = masterSetup.milkingCows || '';
+                document.getElementById('setupCalvesCow').value = masterSetup.cowCalves || '';
+
+                document.getElementById('setupBufMilkRate').value = masterSetup.buffaloMilkRate || '';
+                document.getElementById('setupCowMilkRate').value = masterSetup.cowMilkRate || '';
+
+                document.getElementById('setupBhusaRate').value = masterSetup.bhusaRateMaund || '';
+                document.getElementById('setupGrassRate').value = masterSetup.grassRateMaund || '';
+                document.getElementById('setupWandaRate').value = masterSetup.wandaRateMaund || '';
+                document.getElementById('setupKhallRate').value = masterSetup.khallRateMaund || '';
+                document.getElementById('setupRiceRate').value = masterSetup.riceRateMaund || '';
+
+                document.getElementById('recipeWandaKg').value = masterSetup.recipeWandaKg !== undefined ? masterSetup.recipeWandaKg : 10;
+                document.getElementById('recipeKhallKg').value = masterSetup.recipeKhallKg !== undefined ? masterSetup.recipeKhallKg : 6;
+                document.getElementById('recipeRiceKg').value = masterSetup.recipeRiceKg !== undefined ? masterSetup.recipeRiceKg : 4;
+
+                document.getElementById('setupEmpName').value = (masterSetup.employeeName && masterSetup.employeeName !== 'ملازم') ? masterSetup.employeeName : '';
+                document.getElementById('setupEmpSalary').value = masterSetup.employeeMonthlySalary || '';
+
+                updateSetupAnimalTotals();
+                updateRecipePercentages();
+
+                const cancelBtn = document.getElementById('cancelSetupBtn');
+                if (allowCancel && masterSetup.isSaved) {
+                    cancelBtn.classList.remove('hidden');
+                } else {
+                    cancelBtn.classList.add('hidden');
+                }
+
+                document.getElementById('setupSection').classList.remove('hidden');
+                document.getElementById('dailySection').classList.add('hidden');
+                document.getElementById('topEditSetupBtn').classList.add('hidden');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            function applyMasterRatesToDailyInputs() {
+                document.getElementById('bhusaRatePerMaund').value = masterSetup.bhusaRateMaund || '';
+                document.getElementById('grassRatePerMaund').value = masterSetup.grassRateMaund || '';
+                document.getElementById('wandaRatePerMaund').value = masterSetup.wandaRateMaund || '';
+                document.getElementById('khallRatePerMaund').value = masterSetup.khallRateMaund || '';
+                document.getElementById('riceRatePerMaund').value = masterSetup.riceRateMaund || '';
+            }
+
+            function openDailyScreen() {
+                const bufTotal = masterSetup.milkingBuffaloes + masterSetup.buffaloCalves;
+                const cowTotal = masterSetup.milkingCows + masterSetup.cowCalves;
+                const milkingTotal = masterSetup.milkingBuffaloes + masterSetup.milkingCows;
+                const calvesTotal = masterSetup.buffaloCalves + masterSetup.cowCalves;
+                const grandTotal = bufTotal + cowTotal;
+
+                document.getElementById('viewGrandAnimals').textContent = grandTotal;
+                document.getElementById('viewMilkingTotal').textContent = milkingTotal;
+                document.getElementById('viewCalvesTotal').textContent = calvesTotal;
+
+                document.getElementById('viewBufCount').textContent = bufTotal;
+                document.getElementById('viewBufMilkCount').textContent = masterSetup.milkingBuffaloes;
+                document.getElementById('viewCowCount').textContent = cowTotal;
+                document.getElementById('viewCowMilkCount').textContent = masterSetup.milkingCows;
+
+                document.getElementById('viewBufRate').textContent = fmt(masterSetup.buffaloMilkRate);
+                document.getElementById('viewCowRate').textContent = fmt(masterSetup.cowMilkRate);
+                document.getElementById('milkBufRateLabel').textContent = fmt(masterSetup.buffaloMilkRate);
+                document.getElementById('milkCowRateLabel').textContent = fmt(masterSetup.cowMilkRate);
+
+                const empName = masterSetup.employeeName || 'ملازم';
+                document.getElementById('viewEmpName').textContent = empName;
+                document.getElementById('ledgerEmpName').textContent = empName;
+                document.getElementById('viewEmpSalary').textContent = fmt(masterSetup.employeeMonthlySalary);
+                document.getElementById('ledgerMonthlySalary').textContent = fmt(masterSetup.employeeMonthlySalary);
+
+                const rW = num(masterSetup.recipeWandaKg);
+                const rK = num(masterSetup.recipeKhallKg);
+                const rR = num(masterSetup.recipeRiceKg);
+                const rBatch = rW + rK + rR;
+
+                document.getElementById('activeRecipeBatchLabel').textContent = fmt(rBatch);
+                document.getElementById('activeRecipeWandaLabel').textContent = fmt(rW);
+                document.getElementById('activeRecipeKhallLabel').textContent = fmt(rK);
+                document.getElementById('activeRecipeRiceLabel').textContent = fmt(rR);
+
+                applyMasterRatesToDailyInputs();
+
+                document.getElementById('setupSection').classList.add('hidden');
+                document.getElementById('dailySection').classList.remove('hidden');
+                document.getElementById('topEditSetupBtn').classList.remove('hidden');
+
+                recalculateDaily();
+                renderRecordsHistory();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            function handleSaveSetup(event) {
+                if (event && event.preventDefault) event.preventDefault();
+                const empInputName = (document.getElementById('setupEmpName').value || '').trim();
+
+                masterSetup = {
+                    milkingBuffaloes: num(document.getElementById('setupMilkingBuf').value),
+                    buffaloCalves: num(document.getElementById('setupCalvesBuf').value),
+                    milkingCows: num(document.getElementById('setupMilkingCow').value),
+                    cowCalves: num(document.getElementById('setupCalvesCow').value),
+                    buffaloMilkRate: num(document.getElementById('setupBufMilkRate').value),
+                    cowMilkRate: num(document.getElementById('setupCowMilkRate').value),
+                    bhusaRateMaund: num(document.getElementById('setupBhusaRate').value),
+                    grassRateMaund: num(document.getElementById('setupGrassRate').value),
+                    wandaRateMaund: num(document.getElementById('setupWandaRate').value),
+                    khallRateMaund: num(document.getElementById('setupKhallRate').value),
+                    riceRateMaund: num(document.getElementById('setupRiceRate').value),
+                    recipeWandaKg: num(document.getElementById('recipeWandaKg').value),
+                    recipeKhallKg: num(document.getElementById('recipeKhallKg').value),
+                    recipeRiceKg: num(document.getElementById('recipeRiceKg').value),
+                    employeeName: empInputName || 'ملازم',
+                    employeeMonthlySalary: num(document.getElementById('setupEmpSalary').value),
+                    isSaved: true
+                };
+
+                safeStorage.set(STORE_KEYS.SETUP, JSON.stringify(masterSetup));
+                openDailyScreen();
+                showToast('جانور، ریٹ، مکسچر ترکیب اور تنخواہ محفوظ ہو گئی!');
+            }
+
+            function splitDailyMixtureByRecipe() {
+                const mixKg = num(document.getElementById('dailyMixTotalKg').value);
+                const rW = num(masterSetup.recipeWandaKg);
+                const rK = num(masterSetup.recipeKhallKg);
+                const rR = num(masterSetup.recipeRiceKg);
+                const rTotal = rW + rK + rR;
+
+                if (mixKg <= 0) {
+                    document.getElementById('wandaKg').value = '';
+                    document.getElementById('khallKg').value = '';
+                    document.getElementById('riceKg').value = '';
+                    recalculateDaily();
+                    return;
+                }
+
+                if (rTotal > 0) {
+                    const wKg = (mixKg * rW) / rTotal;
+                    const kKg = (mixKg * rK) / rTotal;
+                    const rKg = (mixKg * rR) / rTotal;
+
+                    document.getElementById('wandaKg').value = Math.round(wKg * 100) / 100;
+                    document.getElementById('khallKg').value = Math.round(kKg * 100) / 100;
+                    document.getElementById('riceKg').value = Math.round(rKg * 100) / 100;
+                } else {
+                    document.getElementById('wandaKg').value = mixKg;
+                    document.getElementById('khallKg').value = '';
+                    document.getElementById('riceKg').value = '';
+                }
+
+                recalculateDaily();
+            }
+
+            function recalculateDaily() {
+                const dateVal = document.getElementById('dailyDate').value || todayIso();
+                document.getElementById('summaryDateTag').textContent = 'تاریخ: ' + formatDisplayDate(dateVal);
+
+                // 1. Bhusa & Green Fodder / Silage (KG -> Maunds of 40 KG -> Cost)
+                const bhusaKg = num(document.getElementById('bhusaKg').value);
+                const bhusaRate = num(document.getElementById('bhusaRatePerMaund').value);
+                const bhusaMaund = bhusaKg / 40;
+                const bhusaCost = bhusaMaund * bhusaRate;
+
+                const grassKg = num(document.getElementById('grassKg').value);
+                const grassRate = num(document.getElementById('grassRatePerMaund').value);
+                const grassMaund = grassKg / 40;
+                const grassCost = grassMaund * grassRate;
+
+                const fodderSubtotal = bhusaCost + grassCost;
+
+                document.getElementById('bhusaMaundText').textContent = bhusaMaund.toFixed(2) + ' من';
+                document.getElementById('bhusaCostText').textContent = fmt(bhusaCost);
+                document.getElementById('grassMaundText').textContent = grassMaund.toFixed(2) + ' من';
+                document.getElementById('grassCostText').textContent = fmt(grassCost);
+                document.getElementById('fodderSubtotalText').textContent = fmt(fodderSubtotal);
+
+                // 2. Wanda, Khall & Rice (Separate KG, Maunds & Per-Maund Rates + Combined Total)
+                const wandaKg = num(document.getElementById('wandaKg').value);
+                const wandaRate = num(document.getElementById('wandaRatePerMaund').value);
+                const wandaMaund = wandaKg / 40;
+                const wandaCost = wandaMaund * wandaRate;
+
+                const khallKg = num(document.getElementById('khallKg').value);
+                const khallRate = num(document.getElementById('khallRatePerMaund').value);
+                const khallMaund = khallKg / 40;
+                const khallCost = khallMaund * khallRate;
+
+                const riceKg = num(document.getElementById('riceKg').value);
+                const riceRate = num(document.getElementById('riceRatePerMaund').value);
+                const riceMaund = riceKg / 40;
+                const riceCost = riceMaund * riceRate;
+
+                const totalConcentrateKg = wandaKg + khallKg + riceKg;
+                const totalConcentrateMaund = totalConcentrateKg / 40;
+                const totalConcentrateCost = wandaCost + khallCost + riceCost;
+
+                document.getElementById('wandaMaundText').textContent = wandaMaund.toFixed(2) + ' من';
+                document.getElementById('wandaCostText').textContent = fmt(wandaCost);
+                document.getElementById('khallMaundText').textContent = khallMaund.toFixed(2) + ' من';
+                document.getElementById('khallCostText').textContent = fmt(khallCost);
+                document.getElementById('riceMaundText').textContent = riceMaund.toFixed(2) + ' من';
+                document.getElementById('riceCostText').textContent = fmt(riceCost);
+
+                document.getElementById('totalConcentrateKgText').textContent = fmt(totalConcentrateKg);
+                document.getElementById('totalConcentrateMaundText').textContent = totalConcentrateMaund.toFixed(2);
+                document.getElementById('totalConcentrateCostText').textContent = fmt(totalConcentrateCost);
+                document.getElementById('totalConcentrateBarCost').textContent = fmt(totalConcentrateCost);
+
+                // 3. Employee Salary & Daily Advance
+                const empTodayCash = num(document.getElementById('empTodayCash').value);
+                const monthlySalary = num(masterSetup.employeeMonthlySalary);
+                const curMonth = getMonthKey(dateVal);
+
+                let otherDaysCash = 0;
+                dailyRecords.forEach(function (rec) {
+                    if (rec.date !== dateVal && getMonthKey(rec.date) === curMonth) {
+                        otherDaysCash += num(rec.empTodayCash);
+                    }
+                });
+
+                const monthTaken = otherDaysCash + empTodayCash;
+                const empRemaining = monthlySalary - monthTaken;
+
+                document.getElementById('empSummarySalary').textContent = fmt(monthlySalary);
+                document.getElementById('empMonthTakenText').textContent = fmt(monthTaken);
+
+                const balBox = document.getElementById('empBalanceBox');
+                const balLabel = document.getElementById('empBalanceLabel');
+                const balText = document.getElementById('empBalanceText');
+
+                if (empRemaining >= 0) {
+                    balBox.className = 'bg-emerald-50 border border-emerald-300 rounded-2xl p-2.5';
+                    balLabel.className = 'text-[11px] font-bold text-emerald-900';
+                    balLabel.textContent = 'بقایا تنخواہ';
+                    balText.className = 'text-sm sm:text-base font-extrabold text-emerald-800 mt-0.5';
+                    balText.textContent = fmt(empRemaining);
+                } else {
+                    balBox.className = 'bg-red-50 border border-red-300 rounded-2xl p-2.5';
+                    balLabel.className = 'text-[11px] font-bold text-red-900';
+                    balLabel.textContent = 'اضافی لیے گئے';
+                    balText.className = 'text-sm sm:text-base font-extrabold text-red-700 mt-0.5';
+                    balText.textContent = fmt(Math.abs(empRemaining));
+                }
+
+                // 4. Buffalo & Cow Milk (Total, Sold, Home, Sale Revenue)
+                const bufTotal = num(document.getElementById('bufTotalMilk').value);
+                const bufSold = num(document.getElementById('bufSoldMilk').value);
+                document.getElementById('bufMilkErr').classList.toggle('hidden', !(bufSold > bufTotal && bufTotal > 0));
+                const bufHome = Math.max(0, bufTotal - bufSold);
+                const bufSale = bufSold * num(masterSetup.buffaloMilkRate);
+                const bufHomeVal = bufHome * num(masterSetup.buffaloMilkRate);
+
+                document.getElementById('bufHomeMilkText').textContent = fmt(bufHome);
+                document.getElementById('bufSoldAmtText').textContent = fmt(bufSale);
+
+                const cowTotal = num(document.getElementById('cowTotalMilk').value);
+                const cowSold = num(document.getElementById('cowSoldMilk').value);
+                document.getElementById('cowMilkErr').classList.toggle('hidden', !(cowSold > cowTotal && cowTotal > 0));
+                const cowHome = Math.max(0, cowTotal - cowSold);
+                const cowSale = cowSold * num(masterSetup.cowMilkRate);
+                const cowHomeVal = cowHome * num(masterSetup.cowMilkRate);
+
+                document.getElementById('cowHomeMilkText').textContent = fmt(cowHome);
+                document.getElementById('cowSoldAmtText').textContent = fmt(cowSale);
+
+                // 5. Final Combined Totals & Net Profit / Loss
+                const allMilk = bufTotal + cowTotal;
+                const allSoldMilk = bufSold + cowSold;
+                const allHomeMilk = bufHome + cowHome;
+                const allSale = bufSale + cowSale;
+                const homeMilkValue = bufHomeVal + cowHomeVal;
+
+                const totalFeedAndMixExpense = fodderSubtotal + totalConcentrateCost;
+                const totalDayExpense = totalFeedAndMixExpense + empTodayCash;
+                const netProfitLoss = allSale - totalDayExpense;
+
+                const totalAnimals = masterSetup.milkingBuffaloes + masterSetup.buffaloCalves + masterSetup.milkingCows + masterSetup.cowCalves;
+
+                document.getElementById('sumAllMilk').textContent = fmt(allMilk) + ' لیٹر';
+                document.getElementById('sumAllSoldMilk').textContent = fmt(allSoldMilk);
+                document.getElementById('sumAllHomeMilk').textContent = fmt(allHomeMilk);
+
+                document.getElementById('sumAllMilkSale').textContent = fmt(allSale);
+                document.getElementById('sumBufSale').textContent = fmt(bufSale);
+                document.getElementById('sumCowSale').textContent = fmt(cowSale);
+
+                document.getElementById('sumAllExpense').textContent = fmt(totalDayExpense);
+                document.getElementById('sumFeedPart').textContent = fmt(totalFeedAndMixExpense);
+                document.getElementById('sumEmpPart').textContent = fmt(empTodayCash);
+                document.getElementById('sumSilageExpense').textContent = fmt(grassCost);
+
+                document.getElementById('sumAnimalsBadge').textContent = totalAnimals;
+                document.getElementById('sumBhusaBadge').textContent = fmt(bhusaCost);
+                document.getElementById('sumSilageBadge').textContent = fmt(grassCost);
+                document.getElementById('sumMixBadge').textContent = fmt(totalConcentrateCost);
+                document.getElementById('sumHomeValBadge').textContent = fmt(homeMilkValue);
+
+                const resBox = document.getElementById('netResultBox');
+                const resTitle = document.getElementById('netResultTitle');
+                const resAmt = document.getElementById('netResultAmount');
+
+                if (netProfitLoss >= 0) {
+                    resBox.className = 'bg-emerald-500/25 border-2 border-emerald-400 rounded-2xl p-3.5 flex flex-col justify-between';
+                    resTitle.className = 'text-xs font-extrabold text-emerald-200';
+                    resTitle.textContent = 'آج کی بچت (منافع)';
+                    resAmt.className = 'text-xl sm:text-2xl font-extrabold text-emerald-300 mt-0.5';
+                    resAmt.textContent = '+' + fmt(netProfitLoss) + ' روپے';
+                } else {
+                    resBox.className = 'bg-red-500/25 border-2 border-red-400 rounded-2xl p-3.5 flex flex-col justify-between';
+                    resTitle.className = 'text-xs font-extrabold text-red-200';
+                    resTitle.textContent = 'آج کا نقصان (خسارہ)';
+                    resAmt.className = 'text-xl sm:text-2xl font-extrabold text-red-300 mt-0.5';
+                    resAmt.textContent = fmt(netProfitLoss) + ' روپے';
+                }
+
+                updateMonthlySummary(curMonth);
+            }
+
+            function updateMonthlySummary(curMonth) {
+                document.getElementById('monthTitleLabel').textContent = curMonth;
+                let mSale = 0;
+                let mFeed = 0;
+                let mEmpTaken = 0;
+                let mNet = 0;
+
+                dailyRecords.forEach(function (rec) {
+                    if (getMonthKey(rec.date) === curMonth) {
+                        mSale += num(rec.soldRevenue);
+                        mFeed += num(rec.feedExpense);
+                        mEmpTaken += num(rec.empTodayCash);
+                        mNet += num(rec.netProfit);
+                    }
+                });
+
+                const mEmpRemaining = num(masterSetup.employeeMonthlySalary) - mEmpTaken;
+
+                document.getElementById('mSaleTotal').textContent = fmt(mSale);
+                document.getElementById('mFeedTotal').textContent = fmt(mFeed);
+                document.getElementById('mEmpTakenTotal').textContent = fmt(mEmpTaken);
+                document.getElementById('mEmpRemTotal').textContent = fmt(mEmpRemaining);
+
+                const mNetEl = document.getElementById('mNetTotal');
+                mNetEl.textContent = (mNet >= 0 ? '+' : '') + fmt(mNet);
+                mNetEl.className = mNet >= 0
+                    ? 'text-base font-extrabold text-emerald-300'
+                    : 'text-base font-extrabold text-red-300';
+            }
+
+            function saveDailyRecord() {
+                const dateVal = document.getElementById('dailyDate').value || todayIso();
+
+                const bhusaKg = num(document.getElementById('bhusaKg').value);
+                const bhusaRate = num(document.getElementById('bhusaRatePerMaund').value);
+                const bhusaCost = (bhusaKg / 40) * bhusaRate;
+
+                const grassKg = num(document.getElementById('grassKg').value);
+                const grassRate = num(document.getElementById('grassRatePerMaund').value);
+                const grassCost = (grassKg / 40) * grassRate;
+
+                const wandaKg = num(document.getElementById('wandaKg').value);
+                const wandaRate = num(document.getElementById('wandaRatePerMaund').value);
+                const wandaCost = (wandaKg / 40) * wandaRate;
+
+                const khallKg = num(document.getElementById('khallKg').value);
+                const khallRate = num(document.getElementById('khallRatePerMaund').value);
+                const khallCost = (khallKg / 40) * khallRate;
+
+                const riceKg = num(document.getElementById('riceKg').value);
+                const riceRate = num(document.getElementById('riceRatePerMaund').value);
+                const riceCost = (riceKg / 40) * riceRate;
+
+                const empTodayCash = num(document.getElementById('empTodayCash').value);
+
+                const bufTotal = num(document.getElementById('bufTotalMilk').value);
+                const bufSold = num(document.getElementById('bufSoldMilk').value);
+                const bufHome = Math.max(0, bufTotal - bufSold);
+
+                const cowTotal = num(document.getElementById('cowTotalMilk').value);
+                const cowSold = num(document.getElementById('cowSoldMilk').value);
+                const cowHome = Math.max(0, cowTotal - cowSold);
+
+                const feedExpense = bhusaCost + grassCost + wandaCost + khallCost + riceCost;
+                const totalExpense = feedExpense + empTodayCash;
+                const soldRevenue = (bufSold * num(masterSetup.buffaloMilkRate)) + (cowSold * num(masterSetup.cowMilkRate));
+                const netProfit = soldRevenue - totalExpense;
+
+                const recordObj = {
+                    id: Date.now(),
+                    date: dateVal,
+                    bhusaKg: bhusaKg,
+                    bhusaRate: bhusaRate,
+                    bhusaCost: bhusaCost,
+                    grassKg: grassKg,
+                    grassRate: grassRate,
+                    grassCost: grassCost,
+                    wandaKg: wandaKg,
+                    wandaRate: wandaRate,
+                    wandaCost: wandaCost,
+                    khallKg: khallKg,
+                    khallRate: khallRate,
+                    khallCost: khallCost,
+                    riceKg: riceKg,
+                    riceRate: riceRate,
+                    riceCost: riceCost,
+                    empTodayCash: empTodayCash,
+                    bufTotal: bufTotal,
+                    bufSold: bufSold,
+                    bufHome: bufHome,
+                    cowTotal: cowTotal,
+                    cowSold: cowSold,
+                    cowHome: cowHome,
+                    feedExpense: feedExpense,
+                    totalExpense: totalExpense,
+                    soldRevenue: soldRevenue,
+                    netProfit: netProfit
+                };
+
+                const existingIndex = dailyRecords.findIndex(function (item) {
+                    return item.date === dateVal;
+                });
+
+                if (existingIndex !== -1) {
+                    dailyRecords[existingIndex] = recordObj;
+                } else {
+                    dailyRecords.unshift(recordObj);
+                }
+
+                dailyRecords.sort(function (a, b) {
+                    return b.date.localeCompare(a.date);
+                });
+
+                safeStorage.set(STORE_KEYS.RECORDS, JSON.stringify(dailyRecords));
+                recalculateDaily();
+                renderRecordsHistory();
+                showToast('تاریخ ' + formatDisplayDate(dateVal) + ' کا ریکارڈ محفوظ ہو گیا!');
+            }
+
+            function clearDailyInputs() {
+                document.getElementById('dailyMixTotalKg').value = '';
+                ['bhusaKg', 'grassKg', 'wandaKg', 'khallKg', 'riceKg', 'empTodayCash', 'bufTotalMilk', 'bufSoldMilk', 'cowTotalMilk', 'cowSoldMilk'].forEach(function (id) {
+                    document.getElementById(id).value = '';
+                });
+                applyMasterRatesToDailyInputs();
+                recalculateDaily();
+                showToast('روزانہ کے خانے صاف کر دیے گئے');
+            }
+
+            function loadRecordIntoForm(id) {
+                const rec = dailyRecords.find(function (item) {
+                    return item.id === id;
+                });
+                if (!rec) return;
+
+                document.getElementById('dailyDate').value = rec.date;
+                document.getElementById('dailyMixTotalKg').value = '';
+                document.getElementById('bhusaKg').value = rec.bhusaKg || '';
+                document.getElementById('bhusaRatePerMaund').value = rec.bhusaRate !== undefined ? rec.bhusaRate : (masterSetup.bhusaRateMaund || '');
+                document.getElementById('grassKg').value = rec.grassKg || '';
+                document.getElementById('grassRatePerMaund').value = rec.grassRate !== undefined ? rec.grassRate : (masterSetup.grassRateMaund || '');
+                document.getElementById('wandaKg').value = rec.wandaKg || '';
+                document.getElementById('wandaRatePerMaund').value = rec.wandaRate !== undefined ? rec.wandaRate : (masterSetup.wandaRateMaund || '');
+                document.getElementById('khallKg').value = rec.khallKg || '';
+                document.getElementById('khallRatePerMaund').value = rec.khallRate !== undefined ? rec.khallRate : (masterSetup.khallRateMaund || '');
+                document.getElementById('riceKg').value = rec.riceKg || '';
+                document.getElementById('riceRatePerMaund').value = rec.riceRate !== undefined ? rec.riceRate : (masterSetup.riceRateMaund || '');
+                document.getElementById('empTodayCash').value = rec.empTodayCash || '';
+                document.getElementById('bufTotalMilk').value = rec.bufTotal || '';
+                document.getElementById('bufSoldMilk').value = rec.bufSold || '';
+                document.getElementById('cowTotalMilk').value = rec.cowTotal || '';
+                document.getElementById('cowSoldMilk').value = rec.cowSold || '';
+
+                recalculateDaily();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                showToast('تاریخ ' + formatDisplayDate(rec.date) + ' کا ریکارڈ لوڈ ہو گیا');
+            }
+
+            function deleteDailyRecord(id) {
+                const rec = dailyRecords.find(function (item) {
+                    return item.id === id;
+                });
+                if (!rec) return;
+
+                showConfirm('کیا آپ تاریخ ' + formatDisplayDate(rec.date) + ' کا محفوظ شدہ ریکارڈ حذف کرنا چاہتے ہیں؟', function () {
+                    dailyRecords = dailyRecords.filter(function (item) {
+                        return item.id !== id;
+                    });
+                    safeStorage.set(STORE_KEYS.RECORDS, JSON.stringify(dailyRecords));
+                    recalculateDaily();
+                    renderRecordsHistory();
+                    showToast('ریکارڈ حذف کر دیا گیا');
+                });
+            }
+
+            function exportCsvFile() {
+                if (!dailyRecords.length) {
+                    showToast('ڈاؤن لوڈ کرنے کے لیے کوئی ریکارڈ موجود نہیں!', true);
+                    return;
+                }
+
+                const headers = [
+                    'تاریخ',
+                    'بھوسا (کلو)',
+                    'بھوسا رقم',
+                    'سبز گھاس/سائلیج (کلو)',
+                    'سبز گھاس/سائلیج رقم',
+                    'ونڈا (کلو)',
+                    'ونڈا رقم',
+                    'کھل (کلو)',
+                    'کھل رقم',
+                    'چاول (کلو)',
+                    'چاول رقم',
+                    'ملازم کے آج کے پیسے',
+                    'کل خرچ',
+                    'بھینس کل دودھ',
+                    'بھینس سیل دودھ',
+                    'بھینس گھر کا دودھ',
+                    'گائے کل دودھ',
+                    'گائے سیل دودھ',
+                    'گائے گھر کا دودھ',
+                    'کل دودھ سیل رقم',
+                    'بچت یا نقصان'
+                ];
+
+                const rows = dailyRecords.map(function (r) {
+                    return [
+                        r.date,
+                        num(r.bhusaKg),
+                        Math.round(num(r.bhusaCost)),
+                        num(r.grassKg),
+                        Math.round(num(r.grassCost)),
+                        num(r.wandaKg),
+                        Math.round(num(r.wandaCost)),
+                        num(r.khallKg),
+                        Math.round(num(r.khallCost)),
+                        num(r.riceKg),
+                        Math.round(num(r.riceCost)),
+                        Math.round(num(r.empTodayCash)),
+                        Math.round(num(r.totalExpense)),
+                        num(r.bufTotal),
+                        num(r.bufSold),
+                        num(r.bufHome),
+                        num(r.cowTotal),
+                        num(r.cowSold),
+                        num(r.cowHome),
+                        Math.round(num(r.soldRevenue)),
+                        Math.round(num(r.netProfit))
+                    ].join(',');
+                });
+
+                const csvContent = '\uFEFF' + headers.join(',') + '\n' + rows.join('\n');
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'Dairy_Farm_Record_' + todayIso() + '.csv';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                setTimeout(function () {
+                    URL.revokeObjectURL(url);
+                }, 1000);
+                showToast('CSV فائل ڈاؤن لوڈ ہو گئی!');
+            }
+
+            function renderRecordsHistory() {
+                const listEl = document.getElementById('historyList');
+                const totalNetEl = document.getElementById('allTimeNetText');
+
+                if (!dailyRecords.length) {
+                    totalNetEl.textContent = '0';
+                    listEl.innerHTML = '<p class="text-center text-xs sm:text-sm text-slate-500 py-6">ابھی تک کوئی روزانہ ریکارڈ محفوظ نہیں کیا گیا۔</p>';
+                    return;
+                }
+
+                let cumulativeNet = 0;
+                listEl.innerHTML = '';
+
+                dailyRecords.forEach(function (rec) {
+                    cumulativeNet += num(rec.netProfit);
+                    const totalMilk = num(rec.bufTotal) + num(rec.cowTotal);
+                    const homeMilk = num(rec.bufHome) + num(rec.cowHome);
+                    const mixKg = num(rec.wandaKg) + num(rec.khallKg) + num(rec.riceKg);
+                    const isProfit = num(rec.netProfit) >= 0;
+
+                    const card = document.createElement('div');
+                    card.className = 'border border-slate-200 rounded-2xl p-3.5 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+                    card.innerHTML = `
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="bg-slate-800 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-lg">📅 ${formatDisplayDate(rec.date)}</span>
+                                <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-lg ${isProfit ? 'bg-emerald-100 text-emerald-900' : 'bg-red-100 text-red-900'}">
+                                    ${isProfit ? 'بچت: +' : 'نقصان: '}${fmt(rec.netProfit)} روپے
+                                </span>
+                                ${num(rec.empTodayCash) > 0 ? `<span class="text-xs font-bold bg-purple-100 text-purple-900 px-2.5 py-0.5 rounded-lg">👷 ملازم: ${fmt(rec.empTodayCash)} روپے</span>` : ''}
+                            </div>
+                            <div class="text-xs text-slate-700 flex flex-wrap gap-x-3 gap-y-0.5">
+                                <span>🥛 کل دودھ: <strong>${fmt(totalMilk)}</strong> (بھینس: ${fmt(rec.bufTotal)} | گائے: ${fmt(rec.cowTotal)})</span>
+                                <span>🏠 گھر کا: <strong class="text-purple-800">${fmt(homeMilk)}</strong></span>
+                                <span>🥣 مکسچر: <strong>${fmt(mixKg)}</strong> کلو</span>
+                            </div>
+                            <div class="text-xs text-slate-600 flex flex-wrap gap-x-3 gap-y-0.5">
+                                <span>💰 سیل: <strong class="text-emerald-800">${fmt(rec.soldRevenue)}</strong> روپے</span>
+                                <span>🌾 کل خرچ: <strong class="text-rose-700">${fmt(rec.totalExpense)}</strong> روپے (سائلیج/گھاس: ${fmt(rec.grassCost)})</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+                            <button type="button" data-act="edit" data-id="${rec.id}" class="px-3 py-1.5 rounded-xl bg-blue-100 hover:bg-blue-200 text-blue-900 text-xs font-extrabold cursor-pointer">✏️ تبدیل</button>
+                            <button type="button" data-act="del" data-id="${rec.id}" class="px-3 py-1.5 rounded-xl bg-red-100 hover:bg-red-200 text-red-900 text-xs font-extrabold cursor-pointer">🗑️ حذف</button>
+                        </div>
+                    `;
+                    listEl.appendChild(card);
+                });
+
+                totalNetEl.textContent = (cumulativeNet >= 0 ? '+' : '') + fmt(cumulativeNet);
+            }
+
+            function bindAllEvents() {
+                document.querySelectorAll('.setup-animal-input').forEach(function (inp) {
+                    inp.addEventListener('input', updateSetupAnimalTotals);
+                });
+
+                document.querySelectorAll('.recipe-input').forEach(function (inp) {
+                    inp.addEventListener('input', updateRecipePercentages);
+                });
+
+                document.getElementById('setupForm').addEventListener('submit', handleSaveSetup);
+                document.getElementById('cancelSetupBtn').addEventListener('click', function () {
+                    openDailyScreen();
+                });
+
+                document.getElementById('topEditSetupBtn').addEventListener('click', function () {
+                    openSetupScreen(true);
+                });
+
+                document.getElementById('cardEditSetupBtn').addEventListener('click', function () {
+                    openSetupScreen(true);
+                });
+
+                document.getElementById('dailyMixTotalKg').addEventListener('input', splitDailyMixtureByRecipe);
+
+                document.querySelectorAll('.calc-field').forEach(function (inp) {
+                    inp.addEventListener('input', recalculateDaily);
+                });
+
+                document.querySelectorAll('.quick-cash-btn').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        const addVal = num(btn.getAttribute('data-add-cash'));
+                        const cashInp = document.getElementById('empTodayCash');
+                        cashInp.value = num(cashInp.value) + addVal;
+                        recalculateDaily();
+                    });
+                });
+
+                document.getElementById('dailyDate').addEventListener('change', recalculateDaily);
+                document.getElementById('saveDailyBtn').addEventListener('click', saveDailyRecord);
+                document.getElementById('clearDailyBtn').addEventListener('click', clearDailyInputs);
+                document.getElementById('downloadCsvBtn').addEventListener('click', exportCsvFile);
+
+                document.getElementById('historyList').addEventListener('click', function (e) {
+                    const btn = e.target.closest('button[data-act]');
+                    if (!btn) return;
+                    const id = Number(btn.getAttribute('data-id'));
+                    const act = btn.getAttribute('data-act');
+                    if (act === 'edit') loadRecordIntoForm(id);
+                    if (act === 'del') deleteDailyRecord(id);
+                });
+            }
+
+            function initApp() {
+                document.getElementById('dailyDate').value = todayIso();
+                loadPersistedData();
+                bindAllEvents();
+
+                if (masterSetup.isSaved) {
+                    openDailyScreen();
+                } else {
+                    openSetupScreen(false);
+                }
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initApp);
+            } else {
+                initApp();
+            }
+        })();
+    </script>
+</body>
+</html>
